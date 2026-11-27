@@ -60,3 +60,20 @@ TEMAS_PALETAS = {
     "eht": construir_paleta("eht"),
     "raiox": construir_paleta("raiox")
 }
+
+LUT_TAM = 4096
+LUT_MASC = LUT_TAM - 1
+RAD_PARA_LUT = LUT_TAM / (2.0 * math.pi)
+LUT_SIN = [math.sin(i * 2.0 * math.pi / LUT_TAM) for i in range(LUT_TAM)]
+
+CEU_W = 256
+CEU_H = 128
+MAPA_CEU = [(3, 5, 11)] * (CEU_W * CEU_H)
+
+CORES_ESTRELAS = (
+    (255, 255, 255),
+    (175, 215, 255),
+    (255, 225, 175),
+    (255, 175, 130),
+    (135, 155, 195)
+)
