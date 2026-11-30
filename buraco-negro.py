@@ -1,6 +1,6 @@
 import tkinter as tk
 import math
-import math
+import time
 
 def construir_paleta(tema):
     pr = list(range(256))
@@ -77,3 +77,77 @@ CORES_ESTRELAS = (
     (255, 175, 130),
     (135, 155, 195)
 )
+
+for cy in range(CEU_H):
+    ny = (cy / (CEU_H - 1)) * 2.0 - 1.0
+    for cx in range (CEU_W):
+        ang = (cx / CEU_W) * 2.0 * math.pi
+        nx = math.cos(ang)
+        nz = math.sin(ang)
+        gal = nx * 0.32 + ny * 0.86 + nz * 0.39
+        nebulosa = max(0.0, 1.0 - abs(gal) * 4.2)
+        bg_r = int(3 + nebulosa * 14)
+        bg_g = int(5 + nebulosa * 18)
+        bg_b = int(11 + nebulosa * 32)
+
+        idx = cy * CEU_W + cx
+        h = (idx * 73856093) ^ ((idx >> 4) * 19349663)
+        h = ((h ^ (h >> 13)) * 1274126177) & 0xFFFFFFFF
+        limiar = 82000000 if nebulosa > 0.2 else 82000000
+        if h < limiar: 
+            MAPA_CEU[idx] = CORES_ESTRELAS[h % 5]
+        else:
+            MAPA_CEU[idx] = (bg_r, bg_g, bg_b)
+
+def gerar_buffer_overdrive(
+    larg, alt, yaw, pitch, roll, dist_cam, rot_disco,
+    massa_bh, spin_kerr, fator_doppler, vel_nave, fov,
+    pal_r, pal_g, pal_b, mostrar_jatos, mostrar_grade, buf
+):
+    sin = math.sin
+    cos = math.cos
+    sqrt = math.sqrt
+    atan2 = math.atan2
+    PI = math.pi
+    INV_DOIS_PI = 1.0 / (2.0 * PI)
+    lut_sin = LUT_SIN
+    lut_masc = LUT_MASC
+    rad_lut = RAD_PARA_LUT
+    ceu = MAPA_CEU
+
+    sen_y, cos_y = sin(yaw), cos(yaw)
+    sen_p, cos_p = sin(pitch), cos(pitch)
+    sen_r, cos_r = sin(roll), cos(roll)
+
+    inv_m = 1.0 / max(0.2, massa_bh)
+    d_cam = dist_cam * inv_m
+
+    cam_x = d_cam * cos_p * sen_y
+    cam_y = d_cam * sen_p
+    cam_z = d_cam * cos_p * cos_y
+
+    fx, fy, fz = -cos_p * sen_y, -sen_p, -cos_p * cos_y
+    rx0, ry0, rz0 = cos_y, 0.0, -sen_y
+    ux0 = ry0 * fz - rz0 * fy
+    uy0 = rz0 * fx - rx0 * fz
+    uz0 = rx0 * fy - ry0 * fx
+
+    rx = rx0 * cos_r + ux0 * sen_r
+    ry = ry0 * cos_r + uy0 * sen_r
+    rz = rz0 * cos_r + uz0 * sen_r
+
+    ux = ux0 * cos_r - rx0 * sen_r
+    uy = uy0 * cos_r - ry0 * sen_r
+    uz = uz0 * cos_r - rz0 * sen_r
+
+    fov_efetivo = fov * (1.0 - vel_nave * 0.45)
+
+    r_in = 1.55 - spin_kerr * 0.48
+    r_out = 5.15
+    inv_larg_disco = 1.0 / (r_out - r_in)
+    desloc_kerr = spin_kerr * 0.42
+
+    inv_lang = 2.0 / larg
+    inv_alt = 2.0 / alt
+    aspecto = larg / alt
+    pos = 0
