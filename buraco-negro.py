@@ -151,3 +151,74 @@ def gerar_buffer_overdrive(
     inv_alt = 2.0 / alt
     aspecto = larg / alt
     pos = 0
+
+    for py in range(alt):
+        ndc_y = (1.0 - (py + 0.5) * inv_alt) * fov_efetivo
+        base_x = fx + ux * ndc_y
+        base_y = fy + uy * ndc_y
+        base_z = fz + uz * ndc_y
+
+        for px in range(larg):
+            ndc_x = ((px + 0.5) * inv_lang - 1.0) * aspecto * fov_efetivo
+
+            dx = base_x + rx * ndc_x
+            dy = base_y + ry * ndc_x
+            dz = base_z + rz * ndc_x
+
+            inv_d = 1.0 / sqrt(dx * dx + dy * dy + dz * dz)
+            vx = dx * inv_d
+            vy = dy * inv_d
+            vz = dz * inv_d
+
+            hx = cam_y * vz - cam_z * vy
+            hy = cam_z * vx - cam_x * vz
+            hz = cam_x * vy - cam_y * vx
+            b2 = hx * hx + hy * hy + hz * hz
+            b = sqrt(b2)
+
+            t_aprox = -(cam_x * vx + cam_y * vy + cam_z * vz)
+            b_crit2 = 6.75 - spin_kerr * 1.35 + (ndc_x * desloc_kerr * 2.2)
+
+            inv_b = 1.0 / (b + 0.001)
+            defl = (2.0 + spin_kerr * 0.35) * inv_b + 4.62 * (inv_b * inv_b)
+
+            nx, ny, nz = hx * inv_b, hy * inv_b, hz * inv_b
+            px_u = ny * vz - nz * vy
+            py_u = nz * vx - nx * vz
+            pz_u = nx * vy - ny * vx
+
+            idx_d = int(defl * rad_lut) & lut_masc
+            sen_d = lut_sin[idx_d]
+            cos_d = lut_sin[(idx_d + 1024) & lut_masc]
+
+            vfx = vx * cos_d + px_u * sen_d
+            vfy = vy * cos_d + py_u * sen_d
+            vfz = vz * cos_d + pz_u * sen_d
+
+            luz_total = 0.0
+            jato_nucleo = 0.0
+            jato_bainha = 0.0
+            grade_brilho = 0.0
+            capturado = (b2 <= b_crit2) and (t_aprox > 0.0)
+
+            if mostrar_jatos:
+                denom_eixo = vx * vx + vz * vz
+                if denom_eixo > 0.0001:
+                    t_eixo = -(cam_x * vx + cam_z * vz) / denom_eixo
+                    if t_eixo > 0.0:
+                        jx = cam_x + vx * t_eixo
+                        jy = cam_y + vy * t_eixo
+                        jz = cam_z + vz * t_eixo
+                        alt_y = abs(jy)
+
+                        if 1.15 < alt_y < 14.0 and not (capturado and t_eixo > t_aprox):
+                            dist_eixo = sqrt(jx * jx + jz * jz)
+                            raio_jato = 0.14 + (alt_y ** 0.72) * 0.11
+                            if dist_eixo < raio_jato:
+                                norm = 1.0 - (dist_eixo / raio_jato)
+                                atenuacao_alt = 1.0 - (alt_y - 1.15) / 12.85
+                                atenuacao_alt *= atenuacao_alt
+
+                                fase1 = alt_y * 2.4 + rot_disco * 5.0
+                                fase2 = alt_y * 5.5 + rot_disco * 9.0
+                
